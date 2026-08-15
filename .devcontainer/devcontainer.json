@@ -30,10 +30,6 @@
     }
   },
 
-  "remoteEnv": {
-    "ANTHROPIC_API_KEY": "${localEnv:ANTHROPIC_API_KEY}"
-  },
-
   "customizations": {
     "vscode": {
       "extensions": [
@@ -52,7 +48,7 @@
       }
     },
     "codespaces": {
-      "openFiles": ["SPEC.md"]
+      "openFiles": ["CLAUDE.md"]
     }
   }
 }
