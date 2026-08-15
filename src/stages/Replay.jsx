@@ -10,8 +10,6 @@ export default function Replay({ night, instant, onSettled }) {
   const { points, regimes, verdict } = night.replay
   const [p, setP] = useState(instant ? 1 : 0)
   const [done, setDone] = useState(instant)
-  const [len, setLen] = useState(0)
-  const pathRef = useRef()
   const raf = useRef()
 
   const d = useMemo(
@@ -27,21 +25,19 @@ export default function Replay({ night, instant, onSettled }) {
   )
 
   useEffect(() => {
-    setLen(pathRef.current.getTotalLength())
-  }, [d])
-
-  useEffect(() => {
-    if (instant || !len) return
+    if (instant) return
     const t0 = performance.now()
     const tick = (now) => {
-      const q = Math.min((now - t0) / DUR, 1)
+      // Clamp both ends: Safari's first rAF timestamp can precede t0,
+      // and a negative p would index regimes[-1] and crash the render.
+      const q = Math.min(Math.max((now - t0) / DUR, 0), 1)
       setP(q)
       if (q < 1) raf.current = requestAnimationFrame(tick)
       else setDone(true)
     }
     raf.current = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf.current)
-  }, [instant, len])
+  }, [instant])
 
   useEffect(() => {
     if (done) onSettled()
@@ -78,16 +74,16 @@ export default function Replay({ night, instant, onSettled }) {
               </text>
             </g>
           ))}
-          <path
-            ref={pathRef}
-            d={d}
-            className="equity"
-            style={
-              len
-                ? { strokeDasharray: len, strokeDashoffset: len * (1 - p) }
-                : { opacity: 0 }
-            }
-          />
+          {/* Reveal via clipPath, not stroke-dashoffset: WebKit mis-renders
+              dash patterns on long polylines (stray fragments ahead of the
+              reveal), and a time-axis clip also keeps the reveal edge locked
+              to the playhead instead of trailing arc length. */}
+          <defs>
+            <clipPath id="replay-clip">
+              <rect x="0" y="0" width={p * W} height={H} />
+            </clipPath>
+          </defs>
+          <path d={d} className="equity" clipPath="url(#replay-clip)" />
           {p > 0 && p < 1 && <line x1={headX} y1="0" x2={headX} y2={H} className="playhead" />}
           {p > 0 && <circle cx={headX} cy={headY} r="4" className="head-dot" />}
           {regimes.map((r, i) => (

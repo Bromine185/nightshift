@@ -77,7 +77,7 @@ export default function App() {
     const dur = CLOCK_DUR[furthest]
     const t0 = performance.now()
     const tick = (now) => {
-      const p = Math.min((now - t0) / dur, 1)
+      const p = Math.min(Math.max((now - t0) / dur, 0), 1) // Safari rAF can tick before t0
       setClock(from + (to - from) * p)
       if (p < 1) clockRaf.current = requestAnimationFrame(tick)
     }
